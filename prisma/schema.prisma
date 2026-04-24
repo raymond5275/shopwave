@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Merchant {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  password        String
+  storeName       String
+  slug            String    @unique
+  phone           String?   @unique
+  isVerified      Boolean   @default(false)
+  otp             String?
+  otpExpiry       DateTime?
+  logoUrl         String?
+  bannerUrl       String?
+  description     String?
+  qrCodeUrl       String?
+  whatsappNumber  String?
+  telegramChatId  String?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  products        Product[]
+  orders          Order[]
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  merchantId  String
+  name        String
+  description String?
+  price       Float
+  imageUrl    String?
+  category    String?
+  stock       Int         @default(0)
+  isAvailable Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  merchant    Merchant    @relation(fields: [merchantId], references: [id])
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  merchantId        String
+  customerName      String
+  customerPhone     String
+  status            OrderStatus @default(NEW)
+  totalAmount       Float
+  reference         String?     @unique
+  paymentProofUrl   String?
+  stripePaymentId   String?
+  buyerTelegramId   String?     // ← add this
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  merchant          Merchant    @relation(fields: [merchantId], references: [id])
+  items             OrderItem[]
+}
+
+model PendingOTP {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  otp       String
+  otpExpiry DateTime
+  createdAt DateTime @default(now())
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  order     Order   @relation(fields: [orderId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  COMPLETED
+  CANCELLED
+}
+
+model Admin {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  password    String
+  phone       String    @unique
+  name        String
+  role        AdminRole @default(ADMIN)
+  isActive    Boolean   @default(true)
+  otp         String?
+  otpExpiry   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
